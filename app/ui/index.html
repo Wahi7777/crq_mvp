@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cyber Risk Quantification Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.plot.ly/plotly-3.1.1.min.js"></script>
+    <script> window.FontAwesomeConfig = { autoReplaceSvg: 'nest'};</script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        bg: {
+                            DEFAULT: '#0A0F1A',
+                            surface: '#111827',
+                            elevated: '#0F172A',
+                        },
+                        border: {
+                            DEFAULT: '#1F2937',
+                        },
+                        text: {
+                            primary: '#E5E7EB',
+                            secondary: '#9CA3AF',
+                        },
+                        risk: {
+                            low: '#22C55E',
+                            medium: '#F59E0B',
+                            high: '#EF4444',
+                        },
+                        accent: {
+                            DEFAULT: '#2563EB',
+                            hover: '#1D4ED8',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #0A0F1A;
+            color: #E5E7EB;
+            font-family: 'Inter', sans-serif;
+        }
+        /* Custom scrollbar for dark theme */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0A0F1A;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1F2937;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #374151;
+        }
+        .glass-panel {
+            background: rgba(17, 24, 39, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(31, 41, 55, 0.5);
+        }
+        input[type="range"] {
+            accent-color: #2563EB;
+        }
+    </style>
+</head>
+<body class="antialiased min-h-screen flex flex-col bg-bg text-text-primary">
+
+    <!-- Header / Navigation -->
+    <header class="bg-bg-surface border-b border-border sticky top-0 z-50 h-16 px-4 sm:px-6 lg:px-8">
+        <div class="max-w-[1600px] mx-auto h-full flex items-center justify-between">
+            <div class="flex items-center gap-4">
+                <div class="flex items-center gap-2 text-text-primary">
+                    <i class="fa-solid fa-shield-halved text-accent text-xl"></i>
+                    <span class="font-semibold text-lg tracking-tight">SENTINEL<span class="font-light text-text-secondary">RISK</span></span>
+                </div>
+                <nav class="hidden lg:flex items-center ml-8 gap-1">
+                    <a href="#" class="px-3 py-2 text-sm font-medium text-text-primary bg-bg-elevated rounded border border-border">Dashboard</a>
+                    <a href="#" class="px-3 py-2 text-sm font-medium text-text-secondary hover:text-text-primary hover:bg-bg-elevated rounded transition-colors">Scenarios</a>
+                    <a href="#" class="px-3 py-2 text-sm font-medium text-text-secondary hover:text-text-primary hover:bg-bg-elevated rounded transition-colors">Assets</a>
+                </nav>
+            </div>
+            
+            <div class="flex items-center gap-3 sm:gap-4">
+                <div class="hidden md:flex items-center bg-bg-elevated border border-border rounded px-3 py-1.5 w-48 lg:w-64">
+                    <i class="fa-solid fa-magnifying-glass text-text-secondary text-xs mr-2"></i>
+                    <input type="text" placeholder="Search..." class="bg-transparent border-none outline-none text-sm text-text-primary w-full placeholder-text-secondary">
+                </div>
+                <button class="lg:hidden text-text-secondary p-2" onclick="document.getElementById('mobile-menu').classList.toggle('hidden')">
+                    <i class="fa-solid fa-bars text-xl"></i>
+                </button>
+                <div class="hidden sm:flex items-center gap-4">
+                    <button class="text-text-secondary hover:text-text-primary relative">
+                        <i class="fa-regular fa-bell"></i>
+                        <span class="absolute -top-1 -right-1 w-2 h-2 bg-risk-high rounded-full"></span>
+                    </button>
+                    <div class="w-8 h-8 rounded bg-bg-elevated border border-border flex items-center justify-center text-xs font-semibold">JD</div>
+                </div>
+            </div>
+        </div>
+        <!-- Mobile Menu -->
+        <div id="mobile-menu" class="hidden lg:hidden absolute top-16 left-0 w-full bg-bg-surface border-b border-border p-4 z-40 space-y-2">
+            <a href="#" class="block px-4 py-3 text-base font-medium text-text-primary bg-bg-elevated rounded">Dashboard</a>
+            <a href="#" class="block px-4 py-3 text-base font-medium text-text-secondary">Scenarios</a>
+            <a href="#" class="block px-4 py-3 text-base font-medium text-text-secondary">Assets</a>
+            <a href="#" class="block px-4 py-3 text-base font-medium text-text-secondary border-t border-border mt-2 pt-4">Notifications</a>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 w-full max-w-[1600px] mx-auto p-4 md:p-6 lg:p-8 space-y-6 md:space-y-8">
+        
+        <!-- Page Title -->
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div>
+                <h1 class="text-2xl md:text-3xl lg:text-4xl font-semibold text-text-primary tracking-tight">Cyber Risk Quantification</h1>
+                <p class="text-text-secondary text-sm md:text-base mt-1">Enterprise-wide exposure analysis and financial impact modeling</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-3">
+                <span class="text-xs text-text-secondary w-full sm:w-auto">Last updated: <span class="text-text-primary font-mono">2023-10-24 14:30</span></span>
+                <button class="w-full sm:w-auto px-4 py-2 text-sm font-medium border border-border rounded text-text-secondary hover:text-text-primary transition-colors">
+                    <i class="fa-solid fa-download mr-2"></i> Export PDF
+                </button>
+            </div>
+        </div>
+
+        <!-- 1. URL Input & Exposure -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <section class="lg:col-span-2 bg-bg-surface border border-border rounded-lg p-4 md:p-6">
+                <div class="flex flex-col sm:flex-row gap-4">
+                    <div class="flex-1">
+                        <label class="block text-xs font-medium text-text-secondary mb-2 uppercase">Target Domain</label>
+                        <input id="targetInput" type="text" value="corporation-global.com" class="w-full px-4 py-3 bg-bg-elevated border border-border rounded text-text-primary text-sm font-mono focus:ring-1 focus:ring-accent outline-none">
+                    </div>
+                    <button id="runAssessmentBtn" class="sm:self-end w-full sm:w-auto px-8 py-3 bg-accent hover:bg-accent-hover text-white font-medium text-sm rounded transition-all">
+                        Run Assessment
+                    </button>
+                </div>
+            </section>
+            
+            <section class="bg-bg-surface border border-border rounded-lg p-4 md:p-6 flex flex-col justify-center">
+                <div class="text-xs text-text-secondary mb-2">Exposure Distribution</div>
+                <div class="h-4 w-full bg-bg-elevated rounded-full overflow-hidden flex">
+                    <div id="exposureHighBar" style="width: 15%" class="bg-risk-high h-full"></div>
+                    <div id="exposureMedBar" style="width: 35%" class="bg-risk-medium h-full"></div>
+                    <div id="exposureLowBar" style="width: 50%" class="bg-risk-low h-full"></div>
+                </div>
+                <div class="flex justify-between mt-3">
+                    <span id="exposureHighLabel" class="text-[10px] text-risk-high font-bold">HIGH 15%</span>
+                    <span id="exposureMedLabel" class="text-[10px] text-risk-medium font-bold">MED 35%</span>
+                    <span id="exposureLowLabel" class="text-[10px] text-risk-low font-bold">LOW 50%</span>
+                </div>
+            </section>
+        </div>
+
+        <!-- 2. Findings Table (Responsive) -->
+        <section class="bg-bg-surface border border-border rounded-lg overflow-hidden">
+            <div class="px-6 py-4 border-b border-border flex justify-between items-center">
+                <h3 class="text-sm font-medium">Critical Findings</h3>
+                <button class="text-xs text-accent font-medium">View All</button>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse min-w-[600px]">
+                    <thead>
+                        <tr class="bg-bg-elevated text-[10px] uppercase tracking-wider text-text-secondary border-b border-border">
+                            <th class="px-6 py-3 font-medium">Severity</th>
+                            <th class="px-6 py-3 font-medium">Category</th>
+                            <th class="px-6 py-3 font-medium">Title</th>
+                            <th class="px-6 py-3 font-medium hidden sm:table-cell">Tags</th>
+                            <th class="px-6 py-3 font-medium text-right">Risk Impact</th>
+                        </tr>
+                    </thead>
+                    <tbody id="findingsBody" class="text-sm divide-y divide-border">
+                        <!-- Row 1 -->
+                        <tr class="hover:bg-bg-elevated/50 transition-colors">
+                            <td class="px-6 py-3">
+                                <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-risk-high/10 text-risk-high border border-risk-high/20">
+                                    CRITICAL
+                                </span>
+                            </td>
+                            <td class="px-6 py-3 text-text-primary">Open Port</td>
+                            <td class="px-6 py-3 text-text-primary font-medium">RDP Exposed to Internet (3389)</td>
+                            <td class="px-6 py-3">
+                                <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] bg-bg-elevated text-text-secondary border border-border">AWS</span>
+                            </td>
+                            <td class="px-6 py-3 text-right text-text-primary font-mono">High</td>
+                        </tr>
+                        <!-- Row 2 -->
+                        <tr class="hover:bg-bg-elevated/50 transition-colors bg-bg-elevated/20">
+                            <td class="px-6 py-3">
+                                <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-risk-high/10 text-risk-high border border-risk-high/20">
+                                    HIGH
+                                </span>
+                            </td>
+                            <td class="px-6 py-3 text-text-primary">Vulnerability</td>
+                            <td class="px-6 py-3 text-text-primary font-medium">Apache Log4j RCE</td>
+                            <td class="px-6 py-3">
+                                <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] bg-bg-elevated text-text-secondary border border-border">Production</span>
+                            </td>
+                            <td class="px-6 py-3 text-right text-text-primary font-mono">High</td>
+                        </tr>
+                        <!-- Row 3 -->
+                        <tr class="hover:bg-bg-elevated/50 transition-colors">
+                            <td class="px-6 py-3">
+                                <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-risk-medium/10 text-risk-medium border border-risk-medium/20">
+                                    MEDIUM
+                                </span>
+                            </td>
+                            <td class="px-6 py-3 text-text-primary">DNS</td>
+                            <td class="px-6 py-3 text-text-primary font-medium">DMARC Record Missing</td>
+                            <td class="px-6 py-3">
+                                <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] bg-bg-elevated text-text-secondary border border-border">External</span>
+                            </td>
+                            <td class="px-6 py-3 text-right text-text-primary font-mono">Med</td>
+                        </tr>
+                        <!-- Row 4 -->
+                        <tr class="hover:bg-bg-elevated/50 transition-colors bg-bg-elevated/20">
+                            <td class="px-6 py-3">
+                                <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-risk-medium/10 text-risk-medium border border-risk-medium/20">
+                                    MEDIUM
+                                </span>
+                            </td>
+                            <td class="px-6 py-3 text-text-primary">Storage</td>
+                            <td class="px-6 py-3 text-text-primary font-medium">S3 Bucket Public Access</td>
+                            <td class="px-6 py-3">
+                                <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] bg-bg-elevated text-text-secondary border border-border">Assets</span>
+                            </td>
+                            <td class="px-6 py-3 text-right text-text-primary font-mono">Med</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- 3. Firmographics Panel -->
+        <section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <!-- Industry -->
+            <div class="bg-bg-surface border border-border rounded-lg p-4">
+                <label class="block text-xs font-medium text-text-secondary mb-2">Primary Industry</label>
+                <div class="relative">
+                    <select class="block w-full bg-bg-elevated border border-border text-text-primary text-sm rounded px-3 py-2 appearance-none focus:outline-none focus:border-accent">
+                        <option>Financial Services</option>
+                        <option>Healthcare</option>
+                        <option>Technology</option>
+                        <option>Manufacturing</option>
+                    </select>
+                    <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-text-secondary">
+                        <i class="fa-solid fa-chevron-down text-xs"></i>
+                    </div>
+                </div>
+            </div>
+            <!-- Revenue -->
+            <div class="bg-bg-surface border border-border rounded-lg p-4">
+                <label class="block text-xs font-medium text-text-secondary mb-2">Annual Revenue (USD)</label>
+                <div class="relative">
+                    <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-text-secondary text-sm">$</span>
+                    <input id="revenueInput" type="text" value="500,000,000" class="block w-full bg-bg-elevated border border-border text-text-primary text-sm rounded pl-7 pr-3 py-2 focus:outline-none focus:border-accent font-mono">
+                </div>
+            </div>
+            <!-- Employees -->
+            <div class="bg-bg-surface border border-border rounded-lg p-4">
+                <label class="block text-xs font-medium text-text-secondary mb-2">Employee Count</label>
+                <div class="relative">
+                    <i class="fa-solid fa-users absolute inset-y-0 left-0 pl-3 flex items-center text-text-secondary text-xs"></i>
+                    <input id="employeesInput" type="number" value="2500" class="block w-full bg-bg-elevated border border-border text-text-primary text-sm rounded pl-9 pr-3 py-2 focus:outline-none focus:border-accent font-mono">
+                </div>
+            </div>
+            <!-- Customers -->
+            <div class="bg-bg-surface border border-border rounded-lg p-4">
+                <label class="block text-xs font-medium text-text-secondary mb-2">Record Count</label>
+                <div class="relative">
+                    <i class="fa-solid fa-database absolute inset-y-0 left-0 pl-3 flex items-center text-text-secondary text-xs"></i>
+                    <input id="recordsInput" type="number" value="1200000" class="block w-full bg-bg-elevated border border-border text-text-primary text-sm rounded pl-9 pr-3 py-2 focus:outline-none focus:border-accent font-mono">
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. Simulation Settings -->
+        <section class="bg-bg-surface border border-border rounded-lg p-6">
+            <h2 class="text-sm font-medium text-text-primary mb-4 border-b border-border pb-2">Simulation Parameters</h2>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div>
+                    <label class="block text-xs font-medium text-text-secondary mb-2">Monte Carlo Iterations</label>
+                    <div class="flex items-center gap-4">
+                        <input id="iterationsSlider" type="range" min="1000" max="100000" step="1000" value="10000" class="w-full h-1 bg-bg-elevated rounded-lg appearance-none cursor-pointer">
+                        <span id="iterationsDisplay" class="text-sm font-mono text-text-primary bg-bg-elevated px-2 py-1 rounded border border-border w-20 text-center">10,000</span>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-text-secondary mb-2">Control Effectiveness</label>
+                    <div class="flex items-center gap-4">
+                        <input id="controlsSlider" type="range" min="0" max="100" value="65" class="w-full h-1 bg-bg-elevated rounded-lg appearance-none cursor-pointer">
+                        <span id="controlsDisplay" class="text-sm font-mono text-text-primary bg-bg-elevated px-2 py-1 rounded border border-border w-20 text-center">65%</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. Advanced Section (Collapsed) -->
+        <section class="border border-border rounded-lg overflow-hidden">
+            <details class="group bg-bg-surface">
+                <summary class="flex justify-between items-center font-medium cursor-pointer list-none px-6 py-3 text-sm text-text-secondary hover:text-text-primary transition-colors select-none">
+                    <span>Advanced Configuration</span>
+                    <span class="transition group-open:rotate-180">
+                        <i class="fa-solid fa-chevron-down"></i>
+                    </span>
+                </summary>
+                <div class="px-6 py-4 border-t border-border bg-bg-elevated/30 grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-xs font-medium text-text-secondary mb-2">BYOK (UX Pilot AI API Key)</label>
+                        <input id="openaiKeyInput" type="password" placeholder="sk-..." class="block w-full bg-bg-surface border border-border text-text-primary text-sm rounded px-3 py-2 focus:outline-none focus:border-accent font-mono placeholder-text-secondary/50">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-text-secondary mb-2">Risk Model</label>
+                        <select class="block w-full bg-bg-surface border border-border text-text-primary text-sm rounded px-3 py-2 focus:outline-none focus:border-accent">
+                            <option>FAIR (Factor Analysis of Information Risk)</option>
+                            <option>NIST 800-30</option>
+                            <option>ISO 27005</option>
+                        </select>
+                    </div>
+                </div>
+            </details>
+        </section>
+
+        <!-- 6. Run Risk Assessment Button -->
+        <div class="flex justify-center py-4">
+            <button id="calculateImpactBtn" class="px-12 py-3 bg-bg-surface border border-accent/50 text-accent hover:bg-accent hover:text-white hover:border-accent font-medium text-base rounded transition-all duration-300 shadow-lg shadow-blue-900/10 flex items-center gap-2">
+                <i class="fa-solid fa-play text-xs"></i> Calculate Financial Impact
+            </button>
+        </div>
+
+        <div class="border-t border-border my-6"></div>
+
+        <!-- 7. Risk Results Section -->
+        <section class="space-y-6">
+            <div class="flex items-center gap-2 mb-4">
+                <h2 class="text-xl font-semibold text-text-primary">Quantified Risk Exposure</h2>
+                <span class="px-2 py-0.5 rounded text-[10px] font-medium bg-green-900/30 text-green-400 border border-green-800">MODEL VALIDATED</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <!-- KPI 1 -->
+                <div class="bg-bg-surface border border-border rounded-lg p-5 flex flex-col justify-between h-32 relative overflow-hidden group">
+                    <div class="absolute top-0 right-0 w-16 h-16 bg-gradient-to-br from-white/5 to-transparent rounded-bl-full pointer-events-none"></div>
+                    <div class="text-sm text-text-secondary font-medium uppercase tracking-wide">Expected Annual Loss</div>
+                    <div id="expectedLossValue" class="text-[28px] font-bold text-text-primary font-mono tracking-tight">$4.2M</div>
+                    <div class="flex items-center gap-1 text-xs text-risk-high mt-1">
+                        <i class="fa-solid fa-arrow-trend-up"></i>
+                        <span>+12% vs Industry Avg</span>
+                    </div>
+                </div>
+                <!-- KPI 2 -->
+                <div class="bg-bg-surface border border-border rounded-lg p-5 flex flex-col justify-between h-32">
+                    <div class="text-sm text-text-secondary font-medium uppercase tracking-wide">P95 Loss (Tail Risk)</div>
+                    <div id="p95Value" class="text-[28px] font-bold text-text-primary font-mono tracking-tight">$18.5M</div>
+                    <div class="text-xs text-text-secondary mt-1">1-in-20 year event</div>
+                </div>
+                <!-- KPI 3 -->
+                <div class="bg-bg-surface border border-border rounded-lg p-5 flex flex-col justify-between h-32">
+                    <div class="text-sm text-text-secondary font-medium uppercase tracking-wide">Top Scenario Prob.</div>
+                    <div id="topScenarioProbValue" class="text-[28px] font-bold text-text-primary font-mono tracking-tight">12.4%</div>
+                    <div class="text-xs text-text-secondary mt-1">Ransomware Event</div>
+                </div>
+                <!-- KPI 4 -->
+                <div class="bg-bg-surface border border-border rounded-lg p-5 flex flex-col justify-between h-32">
+                    <div class="text-sm text-text-secondary font-medium uppercase tracking-wide">Model Confidence</div>
+                    <div class="text-[28px] font-bold text-text-primary font-mono tracking-tight">High</div>
+                    <div class="w-full bg-bg-elevated h-1 rounded-full mt-2 overflow-hidden">
+                        <div class="bg-risk-low w-[85%] h-full"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 8. Loss Exceedance Curve -->
+        <section class="bg-bg-surface border border-border rounded-lg p-6 shadow-sm">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-base font-medium text-text-primary">Loss Exceedance Curve (LEC)</h3>
+                <div class="flex gap-2">
+                    <span class="flex items-center gap-1.5 text-xs text-text-secondary"><div class="w-3 h-0.5 bg-accent"></div> Loss Probability</span>
+                </div>
+            </div>
+            <div id="lecChart" class="h-[350px] w-full">
+                <!-- Plotly Chart will render here -->
+            </div>
+        </section>
+
+        <!-- 9. Scenario Risk Cards -->
+        <section class="space-y-4">
+            <h3 class="text-base font-medium text-text-primary">Top Risk Scenarios</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                
+                <!-- Scenario 1 -->
+                <div class="bg-bg-surface border border-border rounded-lg p-5 hover:border-text-secondary/50 transition-all cursor-pointer group">
+                    <div class="flex justify-between items-start mb-3">
+                        <div class="bg-bg-elevated p-2 rounded border border-border">
+                            <i class="fa-solid fa-lock text-risk-high"></i>
+                        </div>
+                        <span class="text-xs font-mono text-text-secondary">#RANS-01</span>
+                    </div>
+                    <h4 class="text-sm font-semibold text-text-primary mb-1 group-hover:text-accent transition-colors">Double Extortion Ransomware</h4>
+                    <p class="text-xs text-text-secondary mb-4 line-clamp-2">Encryption of critical databases combined with threat of data leak.</p>
+                    
+                    <div class="space-y-2 border-t border-border pt-3">
+                        <div class="flex justify-between text-xs">
+                            <span class="text-text-secondary">Expected Loss</span>
+                            <span id="scenarioRansExpected" class="font-mono text-text-primary font-medium">$2.1M</span>
+                        </div>
+                        <div class="flex justify-between text-xs">
+                            <span class="text-text-secondary">Stress Loss (P95)</span>
+                            <span id="scenarioRansP95" class="font-mono text-text-primary font-medium">$8.4M</span>
+                        </div>
+                        <div class="flex justify-between text-xs items-center">
+                            <span class="text-text-secondary">Portfolio Contrib.</span>
+                            <div class="w-16 h-1 bg-bg-elevated rounded-full overflow-hidden">
+                                <div class="bg-risk-high w-[45%] h-full"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Scenario 2 -->
+                <div class="bg-bg-surface border border-border rounded-lg p-5 hover:border-text-secondary/50 transition-all cursor-pointer group">
+                    <div class="flex justify-between items-start mb-3">
+                        <div class="bg-bg-elevated p-2 rounded border border-border">
+                            <i class="fa-solid fa-server text-risk-medium"></i>
+                        </div>
+                        <span class="text-xs font-mono text-text-secondary">#DDOS-04</span>
+                    </div>
+                    <h4 class="text-sm font-semibold text-text-primary mb-1 group-hover:text-accent transition-colors">Prolonged DDoS Attack</h4>
+                    <p class="text-xs text-text-secondary mb-4 line-clamp-2">Service disruption affecting customer-facing portals for >24 hours.</p>
+                    
+                    <div class="space-y-2 border-t border-border pt-3">
+                        <div class="flex justify-between text-xs">
+                            <span class="text-text-secondary">Expected Loss</span>
+                            <span id="scenarioDdosExpected" class="font-mono text-text-primary font-medium">$850K</span>
+                        </div>
+                        <div class="flex justify-between text-xs">
+                            <span class="text-text-secondary">Stress Loss (P95)</span>
+                            <span id="scenarioDdosP95" class="font-mono text-text-primary font-medium">$1.2M</span>
+                        </div>
+                        <div class="flex justify-between text-xs items-center">
+                            <span class="text-text-secondary">Portfolio Contrib.</span>
+                            <div class="w-16 h-1 bg-bg-elevated rounded-full overflow-hidden">
+                                <div class="bg-risk-medium w-[20%] h-full"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Scenario 3 -->
+                <div class="bg-bg-surface border border-border rounded-lg p-5 hover:border-text-secondary/50 transition-all cursor-pointer group">
+                    <div class="flex justify-between items-start mb-3">
+                        <div class="bg-bg-elevated p-2 rounded border border-border">
+                            <i class="fa-solid fa-file-invoice text-risk-medium"></i>
+                        </div>
+                        <span class="text-xs font-mono text-text-secondary">#BEC-02</span>
+                    </div>
+                    <h4 class="text-sm font-semibold text-text-primary mb-1 group-hover:text-accent transition-colors">Business Email Compromise</h4>
+                    <p class="text-xs text-text-secondary mb-4 line-clamp-2">Fraudulent wire transfer via compromised executive email account.</p>
+                    
+                    <div class="space-y-2 border-t border-border pt-3">
+                        <div class="flex justify-between text-xs">
+                            <span class="text-text-secondary">Expected Loss</span>
+                            <span id="scenarioBreachExpected" class="font-mono text-text-primary font-medium">$450K</span>
+                        </div>
+                        <div class="flex justify-between text-xs">
+                            <span class="text-text-secondary">Stress Loss (P95)</span>
+                            <span id="scenarioBreachP95" class="font-mono text-text-primary font-medium">$2.5M</span>
+                        </div>
+                        <div class="flex justify-between text-xs items-center">
+                            <span class="text-text-secondary">Portfolio Contrib.</span>
+                            <div class="w-16 h-1 bg-bg-elevated rounded-full overflow-hidden">
+                                <div class="bg-risk-medium w-[15%] h-full"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-bg-surface border-t border-border mt-12 py-8 px-6 lg:px-8">
+        <div class="max-w-[1600px] mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="text-xs text-text-secondary">
+                © 2024 Sentinel Risk Analytics. Institutional Grade.
+            </div>
+            <div class="flex gap-6 text-xs text-text-secondary">
+                <a href="#" class="hover:text-text-primary transition-colors">Methodology</a>
+                <a href="#" class="hover:text-text-primary transition-colors">Compliance</a>
+                <a href="#" class="hover:text-text-primary transition-colors">Support</a>
+                <a href="#" class="hover:text-text-primary transition-colors">API Status</a>
+            </div>
+        </div>
+    </footer>
+
+  <script>
+    (function() {
+      function blockEvent(e) {
+        if (!e) return false;
+        if (typeof e.preventDefault === 'function') e.preventDefault();
+        if (typeof e.stopPropagation === 'function') e.stopPropagation();
+        if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
+        return false;
+      }
+
+      // Block all anchor navigations (including http(s), mailto, tel, hash, fragments)
+      document.addEventListener('click', function(e) {
+        var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+        if (!a) return;
+        return blockEvent(e);
+      }, true);
+
+      // Neutralize programmatic navigation attempts
+      try { window.open = function() { return null }; } catch (_) {}
+      try {
+        var noop = function(){};
+        history.pushState = noop;
+        history.replaceState = noop;
+      } catch (_) {}
+      try {
+        if (window.location) {
+          window.location.assign = function(){};
+          window.location.replace = function(){};
+        }
+      } catch (_) {}
+    })();
+  </script>
+  <script src="/ui-static/app.js"></script>
+</body>
+</html>

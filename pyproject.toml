@@ -1,0 +1,48 @@
+[build-system]
+requires = ["setuptools>=65", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "crq-modelling-mvp"
+version = "0.1.0"
+description = "Cyber risk quantification modelling MVP (FastAPI + background jobs + simple UI)."
+readme = "README.md"
+requires-python = ">=3.11,<3.12"
+license = { text = "MIT" }
+authors = [
+  { name = "CRQ Modelling MVP", email = "example@example.com" }
+]
+dependencies = [
+  "fastapi>=0.115.0",
+  "uvicorn[standard]>=0.30.0",
+  "pydantic>=2.7.0",
+  "numpy>=1.26.0",
+  "pandas>=2.2.0",
+  "scipy>=1.13.0",
+  "python-dotenv>=1.0.0",
+  "tldextract>=5.1.0",
+  "dnspython>=2.6.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "black>=24.0.0",
+  "ruff>=0.6.0",
+  "pytest>=8.0.0",
+]
+
+[tool.black]
+line-length = 88
+target-version = ["py311"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py311"
+select = ["E", "F", "W", "I", "B"]
+ignore = []
+exclude = [
+  ".git",
+  ".venv",
+  "__pycache__",
+]
+
