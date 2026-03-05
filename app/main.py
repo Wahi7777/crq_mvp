@@ -29,14 +29,9 @@ app.add_middleware(
 
 
 @app.get("/", include_in_schema=False)
-async def root() -> dict:
-    return {"message": "CRQ Modelling MVP API. See /api/docs for documentation."}
-
-
-@app.get("/ui", include_in_schema=False)
-async def serve_ui() -> FileResponse:
+async def dashboard() -> FileResponse:
     """
-    Serve the static UI index page.
+    Serve the main dashboard UI at the root path.
     """
     index_path = UI_DIR / "index.html"
     return FileResponse(index_path)
@@ -45,14 +40,10 @@ async def serve_ui() -> FileResponse:
 app.include_router(api_router, prefix="/api")
 
 if UI_DIR.exists():
+    # Serve all UI assets (HTML, JS, CSS, images) from /ui.
     app.mount(
-        "/ui/assets",
-        StaticFiles(directory=UI_DIR / "assets"),
-        name="ui-assets",
-    )
-    app.mount(
-        "/ui-static",
-        StaticFiles(directory=UI_DIR),
-        name="ui-static",
+        "/ui",
+        StaticFiles(directory=str(UI_DIR)),
+        name="ui",
     )
 
